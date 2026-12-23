@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="utf-8"?>
+<glgps xmlns="http://www.glpals.com/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.glpals.com/ glconfig.xsd" >
+  <!--HAL Confguration  -->
+
+  <hal
+	acPortName="/dev/ttyS1"
+	lBaudRate="921600"
+
+	cLogEnabled="false"
+	Log="FILE"
+	acLogDirectory="/data/gps/log"
+	SuplLogEnable="true"
+	SuplLogFullName="/data/gps/log/A-GPS.LOG"
+	gpioNStdbyPath="/sys/bus/platform/devices/brcm-gps.0/standby"
+	gpioDelayMs="130"
+	acNvStoDir="/data/gps/"
+	arp-supl-enable="true"
+	arp-supl-cap-msb="true"
+	arp-supl-cap-msa="true"
+	arp-supl-cap-ecid="false"
+	arp-supl-use-apn="false"
+	acSuplServer="supl.nokia.com"
+	SuplPort="7275"
+	SuplMinorVersion="0"
+	SuplVersion="1"
+	arp-supl-ssl-method="TLSv1"
+	arp-supl-ssl-verify="none"
+	tlsEnable="true"
+	tlsStopForInvPath="true"
+	tlsCertPath="/system/etc/gps.pem"
+	ReAidingRetryIntervalSec="2000"
+	ReAidingIntervalSec="2000"
+	SuplUT1Seconds="20"
+	SuplUT2Seconds="20"
+	SuplUT3Seconds="20"
+
+	HttpSyncLto="true"
+	ltoFileName="lto2.dat"
+	acLtoDir="/data/gps/"
+	LbsSyncLtoThresholdDays="3"
+	acNmeaOutName="/data/gps/gpspipe"
+	ctrlPipe="/data/gps/glgpsctrl"
+  />
+
+  <gll
+       LogPriMask="LOG_INFO"
+       LogFacMask="LOG_GLLAPI | LOG_NMEA | LOG_RAWDATA"
+       FrqPlan="FRQ_PLAN_26MHZ_2PPM"
+       RfType="GL_RF_4752_BRCM_EXT_LNA"
+  />
+
+<!-- List of jobs can be performed by the GPS controller    -->
+
+<!-- Test steps start under GSS6700 -->
+<!-- step 1: Test RF loss-->
+<!-- This job starts signle chanel factory test mode
+     The signal is expected to be in the range from -125 dBm to -145 dBm
+     with the frequency offset range from -2 ppm to +2 ppm
+     for this mode to provide reliable results.
+
+     The name Factory_High_SNR is legacy only. The recommended name is
+     Factory_Track_Test.
+-->
+<job id="Factory_High_SNR">
+    <task id="test" repeat="1">
+        <startup
+            ignore_osc="true"
+            ignore_rom_alm="true"
+            ignore_ram_alm="true"
+            ignore_pos="true"
+            ignore_nav="true"
+            ignore_time="true"
+        />
+        <req_ftest
+            PRN="1"
+            GL_FACT_TEST_MODE="GL_FACT_TEST_CONT"
+            GL_FACT_TEST_ITEMS="GL_FACT_TEST_WER"
+            avg_int_sec="10"
+            duration_sec="60"
+        />
+     </task>
+</job>
+
+<!-- step 2: Test TCXO performance when tracking at -130db, BTW, download ephemeris.-->
+<!-- Periodic Position with the ROM almanac ignored for simulator testing -->
+<job id="Simulator_Tracking_130db">
+    <task id="cont" repeat="1">
+        <startup ignore_rom_alm="true" />
+        <req_pos validfix="2000" duration_sec="900"/>
+    </task>
+</job>
+
+<!-- step 3: Test tracking sensitivity.-->
+<!-- Periodic Position with the ROM almanac ignored for simulator testing -->
+<job id="Simulator_Tracking_Sensitivity">
+    <task id="cont" repeat="1">
+        <startup ignore_rom_alm="true" />
+        <req_pos validfix="2000" duration_sec="4500"/>
+    </task>
+</job>
+
+<!-- step 4: Test hot start TTFF and ACC at -130db and -140db.-->
+<!-- Systematic Test: Repetetive hot starts  -->
+<job id="Simulator_Hot_Starts">
+    <task repeat="20">
+        <req_pos validfix="1"/>
+    </task>
+</job>
+
+<!-- step 5: Test warm start TTFF and ACC at -130db and -140db.-->
+<!-- Systematic Test: Repetetive warm starts performed on GPS simulator -->
+<job id="Simulator_Warm_Starts">
+    <task repeat="10">
+        <startup
+            ignore_rom_alm="true"
+            ignore_nav="true"
+        />
+        <req_pos validfix="1"/>
+    </task>
+</job>
+
+<!-- step 6: Test cold start TTFF and ACC at -130db and -140db.-->
+<!-- Systematic Test: Repetitive cold starts with the ROM almanac ignored for
+        simulator testing -->
+<job id="Simulator_Cold_Starts">
+    <task repeat="10">
+            <startup
+                ignore_osc="false"
+                ignore_rom_alm="true"
+                ignore_ram_alm="false"
+                ignore_pos="true"
+                ignore_nav="true"
+                ignore_time="true"
+            />
+        <req_pos validfix="1"/>
+    </task>
+</job>
+
+<!-- step 7: Test cold start sensitivity.-->
+<!-- Systematic Test: Repetitive cold starts sensitivity with the ROM almanac ignored for
+        simulator testing -->
+<job id="Simulator_Cold_Starts_Sensitivity">
+    <task repeat="1">
+            <startup
+                ignore_osc="false"
+                ignore_rom_alm="true"
+                ignore_ram_alm="false"
+                ignore_pos="true"
+                ignore_nav="true"
+                ignore_time="true"
+            />
+        <req_pos validfix="1"/>
+    </task>
+</job>
+
+<!-- step 8: Test TCXO performance when tracking at -140db, BTW, download ephemeris.-->
+<!-- Periodic Position with the ROM almanac ignored for simulator testing -->
+<job id="Simulator_Tracking_140db">
+    <task id="cont" repeat="1">
+        <startup ignore_rom_alm="true" />
+        <req_pos validfix="2000" duration_sec="900"/>
+    </task>
+</job>
+<!-- Test steps end under GSS6700 -->
+
+<!-- Test steps start under open sky -->
+<!-- step 1: Test TCXO performance when tracking at open sky, BTW, download ephemeris, must run more than 20 minutes-->
+<!-- Periodic Position with the ROM almanac ignored for simulator testing -->
+<job id="Open_Sky_Tracking">
+    <task>
+        <req_pos/>
+    </task>
+</job>
+
+<!-- step 2: Test hot start TTFF and ACC at open sky.-->
+<!-- Systematic Test: Repetetive hot starts  -->
+<job id="Hot_Starts">
+    <task repeat="200">
+        <req_pos validfix="1"/>
+    </task>
+</job>
+
+<!-- step 3: Test warm start TTFF and ACC at open sky.-->
+<!-- Systematic Test: Repetetive warm starts
+     Stored ephemeris data is discarded before the start begins
+     This simulates GPS receiver start after it was left off for more that 4 hours
+-->
+<job id="Warm_Starts">
+    <task repeat="100">
+        <startup ignore_nav="true"/>
+        <req_pos validfix="1"/>
+    </task>
+</job>
+
+<!-- step 4: Test cold start TTFF and ACC at open sky.-->
+<!--  Systematic Test: Repetitive cold starts -->
+<job id="Cold_Starts">
+    <task repeat="20">
+        <startup
+            ignore_osc="false"
+            ignore_rom_alm="false"
+            ignore_ram_alm="false"
+            ignore_pos="true"
+            ignore_nav="true"
+            ignore_time="true"
+        />
+        <req_pos validfix="1"/>
+    </task>
+</job>
+
+<!-- Test steps end under open sky.-->
+
+<!-- Periodic Position Fix using default settings -->
+<job id="Periodic">
+    <task>
+        <req_pos/>
+    </task>
+</job>
+
+<!-- Periodic Position with the ROM almanac ignored for simulator testing -->
+<job id="Simulator_Periodic">
+    <task id="cont" repeat="1">
+        <startup ignore_rom_alm="true" />
+        <req_pos validfix="2000" duration_sec="4500"/>
+    </task>
+</job>
+
+<!-- This job must be performed before any systematic tests  -->
+<job id="CollectAlmanac">
+    <task repeat="1">
+        <startup
+            ignore_osc="true"
+            ignore_rom_alm="true"
+            ignore_ram_alm="true"
+            ignore_pos="true"
+            ignore_nav="true"
+            ignore_time="true"
+        />
+        <req_pos validfix="800"/>
+    </task>
+</job>
+
+<!-- This job must be performed every time the GPS simulator scenario is reset  -->
+<job id="CollectEphemeris">
+    <task repeat="1">
+        <startup
+            ignore_osc="true"
+            ignore_rom_alm="true"
+            ignore_ram_alm="true"
+            ignore_pos="true"
+            ignore_nav="true"
+            ignore_time="true"
+        />
+        <req_pos validfix="200"/>
+    </task>
+</job>
+
+
+<!-- Systematic Test: Repetitive far starts -->
+<job id="Far_Starts">
+    <task repeat="100">
+        <!-- Instructs GLL to ignore all elements stored in NVRAM listed below -->
+        <startup
+            ignore_nav="true"
+            pos_error="true"
+        />
+        <req_pos validfix="1" />
+    </task>
+</job>
+
+<!-- This job performes series of single shot requests using the data stored
+      in NVRAM to simulate assistance data received from the network
+      The QoS parameters are set to maxmize the GPS sensitivity
+-->
+<job id="Assisted_Cold_Starts">
+    <task repeat="100">
+        <startup
+            ignore_rom_alm="true"
+            ignore_ram_alm="true"
+        />
+        <asst>
+            <!--pos Lat="-30.0" Lon="-50.0" Alt="50" /-->
+            <pos Lat="33.7691" Lon="-84.4062" Alt="300" />
+            <!--pos Lat="37.0" Lon="-122.0" Alt="50" /-->
+            <!--pos Lat="37.26533652" Lon="-121.94128855" Alt="51.4" /-->
+        </asst>
+        <req_pos_single acc="50" timeout="30" />
+    </task>
+</job>
+
+<!-- This job performes series of single shot requests using the data stored
+      in NVRAM to simulate assistance data received from the network
+      The QoS parameters are set as it woudld be set by Spirent ULTS executing
+      3GPP TS performance tests.
+-->
+<job id="3GPP_Assisted_Cold_Starts">
+    <task repeat="100">
+        <startup
+            ignore_rom_alm="true"
+            ignore_ram_alm="true"
+        />
+        <asst>
+            <!--pos Lat="-30.0" Lon="-50.0" Alt="50" /-->
+            <pos Lat="33.7691" Lon="-84.4062" Alt="300" />
+            <!--pos Lat="37.0" Lon="-122.0" Alt="50" /-->
+            <!--pos Lat="37.26533652" Lon="-121.94128855" Alt="51.4" /-->
+        </asst>
+        <req_pos_single acc="25" timeout="20" />
+    </task>
+</job>
+
+<!-- This job starts signle chanel factory test mode
+     The signal is expected to be in the range from -125 dBm to -145 dBm
+     with the frequency offset range from -2 ppm to +2 ppm
+     for this mode to provide reliable results.
+-->
+<job id="Factory_Track_Test">
+    <task id="test" repeat="1">
+        <startup
+            ignore_osc="true"
+            ignore_rom_alm="true"
+            ignore_ram_alm="true"
+            ignore_pos="true"
+            ignore_nav="true"
+            ignore_time="true"
+        />
+        <req_ftest
+            PRN="1"
+            GL_FACT_TEST_MODE="GL_FACT_TEST_CONT"
+            GL_FACT_TEST_ITEMS="GL_FACT_TEST_WER"
+            avg_int_sec="10"
+            duration_sec="60"
+        />
+    </task>
+</job>
+
+<!-- This job is intended to be ran after the Factory_High_SNR job
+     It uses the TCXO offset stored in NVRAM during the Factory_High_SNR job.
+
+     This is a low-signal strength acquisition only test. It performs repeated
+     acquisitions but no tracking, hence it cannot be used to produce, for
+     example, WER measurements.
+-->
+<job id="Factory_Low_SNR">
+    <task id="test" repeat="1">
+        <startup
+            ignore_osc="false"
+            ignore_rom_alm="true"
+            ignore_ram_alm="true"
+            ignore_pos="true"
+            ignore_nav="true"
+            ignore_time="true"
+        />
+        <req_ftest
+            PRN="1"
+            GL_FACT_TEST_MODE="GL_FACT_TEST_CONT"
+            GL_FACT_TEST_ITEMS="GL_FACT_TEST_WER"
+            avg_int_sec="10"
+            duration_sec="200"
+        />
+     </task>
+</job>
+
+<job id="Factory_Low_SNR_Acquisition">
+    <task id="test" repeat="1">
+        <startup
+            ignore_osc="false"
+            ignore_rom_alm="true"
+            ignore_ram_alm="true"
+            ignore_pos="true"
+            ignore_nav="true"
+            ignore_time="true"
+        />
+        <req_ftest
+            PRN="1"
+            GL_FACT_TEST_MODE="GL_FACT_TEST_CONT"
+            GL_FACT_TEST_ITEMS="GL_FACT_TEST_WER"
+            avg_int_sec="10"
+            duration_sec="200"
+        />
+    </task>
+</job>
+
+</glgps>
